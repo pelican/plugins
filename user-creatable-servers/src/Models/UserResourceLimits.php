@@ -138,10 +138,10 @@ class UserResourceLimits extends Model
                 'environment' => $environment,
                 'skip_scripts' => false,
                 'start_on_completion' => true,
-                'oom_killer' => false,
-                'database_limit' => config('user-creatable-servers.database_limit'),
-                'allocation_limit' => config('user-creatable-servers.allocation_limit'),
-                'backup_limit' => config('user-creatable-servers.backup_limit'),
+                'oom_killer' => (bool) config('user-creatable-servers.enable_oom_killer'),
+                'database_limit' => (int) config('user-creatable-servers.database_limit'),
+                'allocation_limit' => (int) config('user-creatable-servers.allocation_limit'),
+                'backup_limit' => (int) config('user-creatable-servers.backup_limit'),
             ];
 
             $object = new DeploymentObject();

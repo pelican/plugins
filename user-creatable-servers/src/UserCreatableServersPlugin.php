@@ -107,8 +107,12 @@ class UserCreatableServersPlugin implements HasPluginSettings, Plugin
                         ->searchable()
                         ->preload()
                         ->multiple()
-                        ->columnSpanFull()
                         ->placeholder('All eggs'),
+                    Toggle::make('enable_oom_killer')
+                        ->label('Enable OOM killer?')
+                        ->hintIcon('tabler-question-mark')
+                        ->hintIconTooltip('If checked all servers with be created with OOM killer enabled.')
+                        ->inline(false),
                 ]),
         ];
     }
@@ -125,6 +129,7 @@ class UserCreatableServersPlugin implements HasPluginSettings, Plugin
             'UCS_DEPLOYMENT_TAGS' => implode(',', $data['deployment_tags']),
             'UCS_DEPLOYMENT_PORTS' => implode(',', $data['deployment_ports']),
             'UCS_ALLOWED_EGGS' => implode(',', $data['allowed_eggs']),
+            'UCS_ENABLE_OOM_KILLER' => $data['enable_oom_killer'] ? 'true' : 'false',
         ]);
 
         Notification::make()

@@ -2,7 +2,7 @@
     "id": "tawkto-widget",
     "name": "Tawk.to Widget",
     "author": "Boy132",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "description": "Adds a Tawk.to widget to all panels",
     "category": "plugin",
     "url": "https://hub.pelican.dev/plugins/tawkto-widget",

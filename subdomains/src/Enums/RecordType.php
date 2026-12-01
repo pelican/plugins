@@ -53,7 +53,15 @@ enum RecordType: string implements HasLabel
             $errors->add('Domain ' . $domain->nameWithPrefix() . ' is not permitted on node ' . $server->node->name);
         }
 
-        if (!($domain->allowed_record_types->isEmpty() || $domain->allowed_record_types->contains($this))) {
+        $allowedRecordTypes = $domain->allowed_record_types;
+
+        if (
+            $allowedRecordTypes === null ||
+            (
+                $allowedRecordTypes->isNotEmpty() &&
+                !$allowedRecordTypes->contains($this)
+            )
+        ) {
             $errors->add('Record type ' . $this->value . ' is not permitted on domain ' . $domain->nameWithPrefix());
         }
 

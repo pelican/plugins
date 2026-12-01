@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Http;
  * @property string $prefix
  * @property ?string $cloudflare_id
  * @property Collection|Node[] $nodes
- * @property Collection<RecordType> $allowed_record_types
+ * @property Collection<RecordType>|null $allowed_record_types
  */
 class CloudflareDomain extends Model
 {
@@ -43,7 +43,7 @@ class CloudflareDomain extends Model
         });
 
         static::saving(function (self $model): void {
-            $model->allowed_record_types = $model->allowed_record_types->sort();
+            $model->allowed_record_types = $model->allowed_record_types?->sort();
         });
     }
 

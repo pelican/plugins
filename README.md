@@ -4,7 +4,7 @@ A curated list of plugins for the [Pelican Panel](https://pelican.dev).
 
 ## How to install plugins
 
-It is highly recommended to install plugins via the [Hub](https://hub.pelican.dev/plugins/author/boy132). Simply login with Discord, connect your panel and install any plugin with a click!
+It is highly recommended to install plugins via the [Hub](https://pelican.dev/plugins/author/boy132). Simply login with Discord, connect your panel and install any plugin with a click!
 
 ### Additional setup for themes
 

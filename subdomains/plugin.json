@@ -5,8 +5,8 @@
     "version": "1.4.0",
     "description": "Allows users to create subdomains for their servers",
     "category": "plugin",
-    "url": "https://hub.pelican.dev/plugins/subdomains",
-    "update_url": "https://hub.pelican.dev/plugins/subdomains/update.json",
+    "url": "https://pelican.dev/plugins/subdomains",
+    "update_url": "https://pelican.dev/plugins/subdomains/update.json",
     "namespace": "Boy132\\Subdomains",
     "class": "SubdomainsPlugin",
     "panels": [

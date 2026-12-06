@@ -5,8 +5,8 @@
     "version": "1.0.0",
     "description": "Simple ticket system",
     "category": "plugin",
-    "url": "https://hub.pelican.dev/plugins/tickets",
-    "update_url": "https://hub.pelican.dev/plugins/tickets/update.json",
+    "url": "https://pelican.dev/plugins/tickets",
+    "update_url": "https://pelican.dev/plugins/tickets/update.json",
     "namespace": "Boy132\\Tickets",
     "class": "TicketsPlugin",
     "panels": [

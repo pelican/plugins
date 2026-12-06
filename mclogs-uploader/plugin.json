@@ -5,8 +5,8 @@
     "version": "1.0.2",
     "description": "Upload console logs to mclo.gs",
     "category": "plugin",
-    "url": "https://hub.pelican.dev/plugins/mclogs-uploader",
-    "update_url": "https://hub.pelican.dev/plugins/mclogs-uploader/update.json",
+    "url": "https://pelican.dev/plugins/mclogs-uploader",
+    "update_url": "https://pelican.dev/plugins/mclogs-uploader/update.json",
     "namespace": "Boy132\\MclogsUploader",
     "class": "MclogsUploaderPlugin",
     "panels": [

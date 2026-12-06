@@ -5,8 +5,8 @@
     "version": "1.0.1",
     "description": "Adds some legal pages (like an Imprint) to the panel",
     "category": "plugin",
-    "url": "https://hub.pelican.dev/plugins/legal-pages",
-    "update_url": "https://hub.pelican.dev/plugins/legal-pages/update.json",
+    "url": "https://pelican.dev/plugins/legal-pages",
+    "update_url": "https://pelican.dev/plugins/legal-pages/update.json",
     "namespace": "Boy132\\LegalPages",
     "class": "LegalPagesPlugin",
     "panels": [

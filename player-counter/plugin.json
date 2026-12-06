@@ -5,8 +5,8 @@
     "version": "1.2.0",
     "description": "Show the amount of connected players to the server",
     "category": "plugin",
-    "url": "https://hub.pelican.dev/plugins/player-counter",
-    "update_url": "https://hub.pelican.dev/plugins/player-counter/update.json",
+    "url": "https://pelican.dev/plugins/player-counter",
+    "update_url": "https://pelican.dev/plugins/player-counter/update.json",
     "namespace": "Boy132\\PlayerCounter",
     "class": "PlayerCounterPlugin",
     "panels": [

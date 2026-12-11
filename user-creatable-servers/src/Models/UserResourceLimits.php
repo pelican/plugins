@@ -163,18 +163,18 @@ class UserResourceLimits extends Model
                     'database_limit' => (int) config('user-creatable-servers.database_limit'),
                     'allocation_limit' => (int) config('user-creatable-servers.allocation_limit'),
                     'backup_limit' => (int) config('user-creatable-servers.backup_limit'),
-                    'allocation_id' => $selection['primary']->id,
+                    'allocation_id' => $selection['primary']?->id,
                     'allocation_additional' => array_map(fn ($allocation) => $allocation->id, $selection['spares']),
-                    'node_id' => $selection['primary']->node_id,
+                    'node_id' => $selection['node_id'],
                 ];
 
                 $stale = false;
                 try {
                     $server = $service->handle($data, null, function (Server $created) use ($selection, &$stale) {
-                        $expectedIds = array_merge(
-                            [$selection['primary']->id],
+                        $expectedIds = array_values(array_filter(array_merge(
+                            [$selection['primary']?->id],
                             array_map(fn ($allocation) => $allocation->id, $selection['spares']),
-                        );
+                        )));
                         $assignedIds = Allocation::query()
                             ->whereIn('id', $expectedIds)
                             ->where('server_id', $created->id)
@@ -240,8 +240,10 @@ class UserResourceLimits extends Model
 
     /**
      * Pick a primary allocation plus spare allocations for port variables.
+     * With no spares wanted and no deployment ports configured, returns no
+     * primary so creation stays allocationless, as upstream allows.
      *
-     * @return array{primary: Allocation, spares: Allocation[]}
+     * @return array{primary: ?Allocation, spares: Allocation[], node_id: int}
      */
     protected function selectAllocations(int $cpu, int $memory, int $disk, int $spares): array
     {
@@ -249,6 +251,9 @@ class UserResourceLimits extends Model
         $ports = array_filter(explode(',', config('user-creatable-servers.deployment_ports')));
         $nodes = app(FindViableNodesService::class)->handle($memory, $disk, $cpu, $tags)->pluck('id')->all();
         throw_if(empty($nodes), new NoViableNodeException(trans('exceptions.deployment.no_viable_nodes')));
+        if ($spares === 0 && empty($ports)) {
+            return ['primary' => null, 'spares' => [], 'node_id' => $nodes[0]];
+        }
         $selector = app(AllocationSelectionService::class)->setDedicated(false)->setNodes($nodes)->setPorts($ports);
         $primary = $selector->handle();
         $selector->setNodes([$primary->node_id]);
@@ -265,7 +270,7 @@ class UserResourceLimits extends Model
             $spareModels[] = $spare;
         }
 
-        return ['primary' => $primary, 'spares' => $spareModels];
+        return ['primary' => $primary, 'spares' => $spareModels, 'node_id' => $primary->node_id];
     }
 
     /**
@@ -302,7 +307,16 @@ class UserResourceLimits extends Model
             return false;
         }
 
-        return stripos($variable->env_variable, 'port') !== false
-            || stripos($variable->name, 'port') !== false;
+        $tokens = array_merge(
+            explode('_', strtoupper($variable->env_variable)),
+            preg_split('/[^a-z]+/i', $variable->name) ?: [],
+        );
+        foreach ($tokens as $token) {
+            if (strtoupper($token) === 'PORT') {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

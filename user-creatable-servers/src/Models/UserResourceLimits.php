@@ -197,7 +197,7 @@ class UserResourceLimits extends Model
             }
 
             if ($server === null) {
-                throw new Exception(trans('exceptions.deployment.no_viable_allocations'));
+                throw new NoViableAllocationException(trans('exceptions.deployment.no_viable_allocations'));
             }
 
             try {
@@ -258,15 +258,17 @@ class UserResourceLimits extends Model
         $primary = $selector->handle();
         $selector->setNodes([$primary->node_id]);
         $picked = [$primary->id];
+        $pickedPorts = [$primary->port];
         $spareModels = [];
         $limit = (int) config('user-creatable-servers.allocation_limit');
         $maxTotal = max(1, $limit);
         for ($i = 0; $i < $spares && count($picked) < $maxTotal; $i++) {
-            $spare = $this->pickDistinctSpare($selector, $picked, $primary->node_id);
+            $spare = $this->pickDistinctSpare($selector, $picked, $pickedPorts, $primary->node_id);
             if ($spare === null) {
                 break;
             }
             $picked[] = $spare->id;
+            $pickedPorts[] = $spare->port;
             $spareModels[] = $spare;
         }
 
@@ -275,13 +277,15 @@ class UserResourceLimits extends Model
 
     /**
      * @param  int[]  $picked
+     * @param  int[]  $pickedPorts
      */
-    protected function pickDistinctSpare(AllocationSelectionService $selector, array $picked, int $nodeId): ?Allocation
+    protected function pickDistinctSpare(AllocationSelectionService $selector, array $picked, array $pickedPorts, int $nodeId): ?Allocation
     {
         $free = Allocation::query()
             ->whereNull('server_id')
             ->where('node_id', $nodeId)
             ->whereNotIn('id', $picked)
+            ->whereNotIn('port', $pickedPorts)
             ->exists();
         if (!$free) {
             return null;
@@ -293,7 +297,7 @@ class UserResourceLimits extends Model
             } catch (NoViableAllocationException) {
                 return null;
             }
-            if (!in_array($candidate->id, $picked, true)) {
+            if (!in_array($candidate->id, $picked, true) && !in_array($candidate->port, $pickedPorts, true)) {
                 return $candidate;
             }
         }

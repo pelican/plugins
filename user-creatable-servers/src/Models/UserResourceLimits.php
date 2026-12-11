@@ -2,10 +2,15 @@
 
 namespace Boy132\UserCreatableServers\Models;
 
+use App\Exceptions\Service\Deployment\NoViableAllocationException;
+use App\Exceptions\Service\Deployment\NoViableNodeException;
+use App\Models\Allocation;
 use App\Models\Egg;
-use App\Models\Objects\DeploymentObject;
+use App\Models\EggVariable;
 use App\Models\Server;
 use App\Models\User;
+use App\Services\Deployment\AllocationSelectionService;
+use App\Services\Deployment\FindViableNodesService;
 use App\Services\Servers\ServerCreationService;
 use Carbon\Carbon;
 use Exception;
@@ -121,9 +126,20 @@ class UserResourceLimits extends Model
                 $egg = Egg::findOrFail($egg);
             }
 
+            // Pick allocations before creation so port variables reach the
+            // install environment instead of being filled in afterwards.
+            $targets = $this->fillablePortVariables($egg, $variables);
+            $selection = $this->selectAllocations($cpu, $memory, $disk, count($targets));
+
             $environment = [];
             foreach ($egg->variables as $variable) {
                 $environment[$variable->env_variable] = $variables[$variable->env_variable] ?? $variable->default_value;
+            }
+            foreach ($targets as $index => $variable) {
+                if (!isset($selection['spares'][$index])) {
+                    break;
+                }
+                $environment[$variable->env_variable] = (string) $selection['spares'][$index]->port;
             }
 
             $data = [
@@ -142,17 +158,15 @@ class UserResourceLimits extends Model
                 'database_limit' => (int) config('user-creatable-servers.database_limit'),
                 'allocation_limit' => (int) config('user-creatable-servers.allocation_limit'),
                 'backup_limit' => (int) config('user-creatable-servers.backup_limit'),
+                'allocation_id' => $selection['primary']->id,
+                'allocation_additional' => array_map(fn ($allocation) => $allocation->id, $selection['spares']),
+                'node_id' => $selection['primary']->node_id,
             ];
-
-            $object = new DeploymentObject();
-            $object->setDedicated(false);
-            $object->setTags(array_filter(explode(',', config('user-creatable-servers.deployment_tags'))));
-            $object->setPorts(array_filter(explode(',', config('user-creatable-servers.deployment_ports'))));
 
             /** @var ServerCreationService $service */
             $service = app(ServerCreationService::class);
 
-            $server = $service->handle($data, $object);
+            $server = $service->handle($data);
 
             try {
                 $server->forceFill([
@@ -165,5 +179,85 @@ class UserResourceLimits extends Model
         }
 
         return false;
+    }
+
+    /**
+     * Egg variables that should receive a spare allocation port because the
+     * caller left them empty or at their default value.
+     *
+     * @param array<string, mixed> $variables
+     *
+     * @return EggVariable[]
+     */
+    protected function fillablePortVariables(Egg $egg, array $variables): array
+    {
+        $targets = [];
+        foreach ($egg->variables()->orderBy('sort')->get() as $variable) {
+            if (!$this->isFillablePortVariable($variable)) {
+                continue;
+            }
+            $current = $variables[$variable->env_variable] ?? $variable->default_value;
+            if ($current !== null && (string) $current !== '' && (string) $current !== (string) $variable->default_value) {
+                continue;
+            }
+            $targets[] = $variable;
+        }
+
+        return $targets;
+    }
+
+    /**
+     * Pick a primary allocation plus spare allocations for port variables.
+     *
+     * @return array{primary: Allocation, spares: Allocation[]}
+     */
+    protected function selectAllocations(int $cpu, int $memory, int $disk, int $spares): array
+    {
+        $tags = array_filter(explode(',', config('user-creatable-servers.deployment_tags')));
+        $ports = array_filter(explode(',', config('user-creatable-servers.deployment_ports')));
+        $nodes = app(FindViableNodesService::class)->handle($memory, $disk, $cpu, $tags)->pluck('id')->all();
+        throw_if(empty($nodes), new NoViableNodeException(trans('exceptions.deployment.no_viable_nodes')));
+        $selector = app(AllocationSelectionService::class)->setDedicated(false)->setNodes($nodes)->setPorts($ports);
+        $primary = $selector->handle();
+        $picked = [$primary->id];
+        $spareModels = [];
+        $limit = (int) config('user-creatable-servers.allocation_limit');
+        $maxTotal = $limit > 0 ? $limit : PHP_INT_MAX;
+        for ($i = 0; $i < $spares && count($picked) < $maxTotal; $i++) {
+            $spare = $this->pickDistinctSpare($selector, $picked);
+            if ($spare === null) {
+                break;
+            }
+            $picked[] = $spare->id;
+            $spareModels[] = $spare;
+        }
+
+        return ['primary' => $primary, 'spares' => $spareModels];
+    }
+
+    protected function pickDistinctSpare(AllocationSelectionService $selector, array $picked): ?Allocation
+    {
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            try {
+                $candidate = $selector->handle();
+            } catch (NoViableAllocationException) {
+                return null;
+            }
+            if (!in_array($candidate->id, $picked, true)) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    protected function isFillablePortVariable(EggVariable $variable): bool
+    {
+        if (strtoupper($variable->env_variable) === 'SERVER_PORT') {
+            return false;
+        }
+
+        return stripos($variable->env_variable, 'port') !== false
+            || stripos($variable->name, 'port') !== false;
     }
 }

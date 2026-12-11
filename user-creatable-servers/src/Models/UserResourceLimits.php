@@ -185,14 +185,13 @@ class UserResourceLimits extends Model
      * Egg variables that should receive a spare allocation port because the
      * caller left them empty or at their default value.
      *
-     * @param array<string, mixed> $variables
-     *
+     * @param  array<string, mixed>  $variables
      * @return EggVariable[]
      */
     protected function fillablePortVariables(Egg $egg, array $variables): array
     {
         $targets = [];
-        foreach ($egg->variables()->orderBy('sort')->get() as $variable) {
+        foreach ($egg->variables->sortBy('sort') as $variable) {
             if (!$this->isFillablePortVariable($variable)) {
                 continue;
             }
@@ -235,6 +234,7 @@ class UserResourceLimits extends Model
         return ['primary' => $primary, 'spares' => $spareModels];
     }
 
+    /** @param int[] $picked */
     protected function pickDistinctSpare(AllocationSelectionService $selector, array $picked): ?Allocation
     {
         for ($attempt = 0; $attempt < 5; $attempt++) {

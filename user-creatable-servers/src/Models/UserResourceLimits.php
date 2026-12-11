@@ -196,7 +196,7 @@ class UserResourceLimits extends Model
                 continue;
             }
             $current = $variables[$variable->env_variable] ?? $variable->default_value;
-            if ($current !== null && (string) $current !== '' && (string) $current !== (string) $variable->default_value) {
+            if ((string) $current !== '' && (string) $current !== (string) $variable->default_value) {
                 continue;
             }
             $targets[] = $variable;

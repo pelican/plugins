@@ -2,7 +2,7 @@
     "id": "subdomains",
     "name": "Subdomains",
     "author": "Boy132 & HarlequinSin & gavidroselj",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "description": "Allows users to create subdomains for their servers",
     "category": "plugin",
     "url": "https://pelican.dev/plugins/subdomains",

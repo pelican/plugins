@@ -2,8 +2,10 @@
 
 namespace Boy132\Subdomains\Services;
 
+use Boy132\Subdomains\Enums\RecordType;
 use Boy132\Subdomains\Models\Subdomain;
 use Exception;
+use Illuminate\Support\Facades\DB;
 
 class SubdomainService
 {
@@ -15,8 +17,13 @@ class SubdomainService
     public function handle(array $data, ?Subdomain $subdomain = null): Subdomain
     {
         $newSubdomain = true;
+        $hasDisplayAsAddress = array_key_exists('display_as_address', $data);
+        $desiredDisplayAsAddress = (bool) ($data['display_as_address'] ?? false);
+
+        unset($data['display_as_address']);
 
         if (is_null($subdomain)) {
+            $data['display_as_address'] = false;
             $subdomain = Subdomain::create($data);
         } else {
             $subdomain->update($data);
@@ -33,6 +40,23 @@ class SubdomainService
             }
 
             throw $exception;
+        }
+
+        if ($hasDisplayAsAddress) {
+            $displayAsAddress = $subdomain->record_type === RecordType::SRV && $desiredDisplayAsAddress;
+
+            DB::transaction(function () use ($subdomain, $displayAsAddress): void {
+                if ($displayAsAddress) {
+                    Subdomain::query()
+                        ->where('server_id', $subdomain->server_id)
+                        ->whereKeyNot($subdomain->getKey())
+                        ->update(['display_as_address' => false]);
+                }
+
+                $subdomain->update(['display_as_address' => $displayAsAddress]);
+            });
+
+            $subdomain->refresh();
         }
 
         return $subdomain;

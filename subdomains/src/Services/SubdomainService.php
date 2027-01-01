@@ -17,6 +17,7 @@ class SubdomainService
     public function handle(array $data, ?Subdomain $subdomain = null): Subdomain
     {
         $newSubdomain = true;
+        $previousName = null;
         $hasDisplayAsAddress = array_key_exists('display_as_address', $data);
         $desiredDisplayAsAddress = (bool) ($data['display_as_address'] ?? false);
 
@@ -26,6 +27,7 @@ class SubdomainService
             $data['display_as_address'] = false;
             $subdomain = Subdomain::create($data);
         } else {
+            $previousName = $subdomain->name;
             $subdomain->update($data);
             $newSubdomain = false;
         }
@@ -37,6 +39,8 @@ class SubdomainService
         } catch (Exception $exception) {
             if ($newSubdomain) {
                 $subdomain->delete();
+            } elseif ($previousName !== null && $subdomain->name !== $previousName) {
+                $subdomain->updateQuietly(['name' => $previousName]);
             }
 
             throw $exception;
@@ -53,7 +57,9 @@ class SubdomainService
                         ->update(['display_as_address' => false]);
                 }
 
-                $subdomain->update(['display_as_address' => $displayAsAddress]);
+                Subdomain::query()
+                    ->whereKey($subdomain->getKey())
+                    ->update(['display_as_address' => $displayAsAddress]);
             });
 
             $subdomain->refresh();

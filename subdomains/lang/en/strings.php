@@ -23,6 +23,8 @@ return [
     'subdomain_target' => 'Subdomain target',
     'no_subdomain_target' => 'No Subdomain target',
     'use_allocation_alias' => 'Use allocation alias',
+    'display_as_address' => 'Display as server address',
+    'display_as_address_help' => 'Show this port-free SRV subdomain in the server console/overview instead of the raw IP alias and port, without modifying the database.',
 
     'sync' => 'Sync',
 
@@ -31,9 +33,6 @@ return [
 
     'subdomain_blacklist' => 'Subdomain Blacklist',
     'subdomain_blacklist_help' => "Users won't be able to create subdomains with these entries. Patterns with '*' are supported, e.g. 'test*' will block all subdomains that start with 'test'.",
-
-    'display_srv_address' => 'Display SRV subdomain as server address',
-    'display_srv_address_help' => 'Show the port-free SRV subdomain in the server console/overview instead of the raw IP alias and port, without modifying the database.',
 
     'notifications' => [
         'synced' => 'Domain synced with cloudflare',

@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Http;
  * @property int $id
  * @property string $name
  * @property RecordType $record_type
+ * @property bool $display_as_address
  * @property ?string $cloudflare_id
  * @property int $domain_id
  * @property CloudflareDomain $domain
@@ -27,6 +28,7 @@ class Subdomain extends Model implements HasLabel
     protected $fillable = [
         'name',
         'record_type',
+        'display_as_address',
         'cloudflare_id',
         'domain_id',
         'server_id',
@@ -35,6 +37,20 @@ class Subdomain extends Model implements HasLabel
     protected static function boot(): void
     {
         parent::boot();
+
+        static::saving(function (self $model): void {
+            if ($model->record_type !== RecordType::SRV) {
+                $model->display_as_address = false;
+            }
+
+            if ($model->isDirty('display_as_address') && $model->display_as_address && $model->server_id) {
+                static::query()
+                    ->where('server_id', $model->server_id)
+                    ->when($model->exists, fn ($query) => $query->whereKeyNot($model->getKey()))
+                    ->where('display_as_address', true)
+                    ->update(['display_as_address' => false]);
+            }
+        });
 
         static::deleted(function (self $model) {
             $model->deleteOnCloudflare();
@@ -45,6 +61,7 @@ class Subdomain extends Model implements HasLabel
     {
         return [
             'record_type' => RecordType::class,
+            'display_as_address' => 'boolean',
         ];
     }
 

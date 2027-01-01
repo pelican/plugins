@@ -3,6 +3,7 @@
 namespace Boy132\Subdomains\Providers;
 
 use App\Filament\Admin\Resources\Servers\ServerResource;
+use App\Filament\Server\Widgets\ServerOverview;
 use App\Models\Role;
 use App\Models\Server;
 use Boy132\Subdomains\Filament\Admin\Resources\Servers\RelationManagers\SubdomainRelationManager;
@@ -48,9 +49,8 @@ class SubdomainsPluginProvider extends ServiceProvider
         });
 
         $this->app->booted(function () {
-            if (config('subdomains.display_srv_address', false)) {
-                Livewire::component('app.filament.server.widgets.server-overview', SubdomainsServerOverview::class);
-            }
+            Livewire::component('app.filament.server.widgets.server-overview', SubdomainsServerOverview::class);
+            Livewire::component(ServerOverview::class, SubdomainsServerOverview::class);
         });
     }
 }

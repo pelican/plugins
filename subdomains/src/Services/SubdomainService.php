@@ -5,7 +5,9 @@ namespace Boy132\Subdomains\Services;
 use Boy132\Subdomains\Enums\RecordType;
 use Boy132\Subdomains\Models\Subdomain;
 use Exception;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 
 class SubdomainService
 {
@@ -37,14 +39,19 @@ class SubdomainService
 
         try {
             $subdomain->upsertOnCloudflare();
+        } catch (ConnectionException $exception) {
+            if ($newSubdomain) {
+                $subdomain->delete();
+            } elseif ($attemptedName !== $previousName && $this->shouldRollbackAfterTransportFailure($subdomain, $previousName)) {
+                $this->rollbackName($subdomain, $attemptedName, $previousName);
+            }
+
+            throw $exception;
         } catch (Exception $exception) {
             if ($newSubdomain) {
                 $subdomain->delete();
             } elseif ($attemptedName !== $previousName) {
-                Subdomain::query()
-                    ->whereKey($subdomain->getKey())
-                    ->where('name', $attemptedName)
-                    ->update(['name' => $previousName]);
+                $this->rollbackName($subdomain, $attemptedName, $previousName);
             }
 
             throw $exception;
@@ -70,5 +77,39 @@ class SubdomainService
         }
 
         return $subdomain;
+    }
+
+    private function rollbackName(Subdomain $subdomain, string $attemptedName, string $previousName): void
+    {
+        Subdomain::query()
+            ->whereKey($subdomain->getKey())
+            ->where('name', $attemptedName)
+            ->update(['name' => $previousName]);
+    }
+
+    private function shouldRollbackAfterTransportFailure(Subdomain $subdomain, string $previousName): bool
+    {
+        $cloudflareId = $subdomain->cloudflare_id;
+        $zoneId = $subdomain->domain?->zone_id ?? null;
+
+        if (!$cloudflareId || !$zoneId) {
+            return false;
+        }
+
+        try {
+            $response = Http::cloudflare()->get("zones/{$zoneId}/dns_records/{$cloudflareId}");
+
+            if (!$response->successful()) {
+                return false;
+            }
+
+            $remoteName = (string) ($response->json('result.name') ?? '');
+
+            return $remoteName === $previousName
+                || str_starts_with($remoteName, $previousName.'.')
+                || str_contains($remoteName, ".{$previousName}.");
+        } catch (Exception) {
+            return false;
+        }
     }
 }

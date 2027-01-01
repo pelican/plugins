@@ -39,7 +39,7 @@ class SubdomainService
         } catch (Exception $exception) {
             if ($newSubdomain) {
                 $subdomain->delete();
-            } elseif ($previousName !== null && $subdomain->name !== $previousName) {
+            } elseif ($subdomain->name !== $previousName) {
                 $subdomain->updateQuietly(['name' => $previousName]);
             }
 

@@ -5,6 +5,7 @@ namespace Boy132\Subdomains\Filament\Server\Resources\Subdomains;
 use App\Models\Server;
 use App\Traits\Filament\BlockAccessInConflict;
 use App\Traits\Filament\HasLimitBadge;
+use Boy132\Subdomains\Enums\RecordType;
 use Boy132\Subdomains\Filament\Server\Resources\Subdomains\Pages\ListSubdomains;
 use Boy132\Subdomains\Models\CloudflareDomain;
 use Boy132\Subdomains\Models\Subdomain;
@@ -17,6 +18,7 @@ use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Utilities\Get;
@@ -25,7 +27,9 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\IconSize;
 use Filament\Support\Exceptions\Halt;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\DB;
 
 class SubdomainResource extends Resource
 {
@@ -86,6 +90,25 @@ class SubdomainResource extends Resource
                     ->state(fn (Subdomain $subdomain) => $subdomain->getLabel()),
                 TextColumn::make('record_type')
                     ->label(trans('subdomains::strings.record_type')),
+                ToggleColumn::make('display_as_address')
+                    ->label(trans('subdomains::strings.display_as_address'))
+                    ->disabled(fn (Subdomain $subdomain) => $subdomain->record_type !== RecordType::SRV)
+                    ->updateStateUsing(function (Subdomain $record, bool $state, $livewire): bool {
+                        DB::transaction(function () use ($record, $state): void {
+                            if ($state) {
+                                Subdomain::query()
+                                    ->where('server_id', $record->server_id)
+                                    ->whereKeyNot($record->getKey())
+                                    ->update(['display_as_address' => false]);
+                            }
+
+                            $record->update(['display_as_address' => $state]);
+                        });
+
+                        $livewire->resetTable();
+
+                        return $state;
+                    }),
             ])
             ->recordActions([
                 EditAction::make()
@@ -173,7 +196,14 @@ class SubdomainResource extends Resource
                     ->required()
                     ->selectablePlaceholder(false)
                     ->options(fn (Get $get) => CloudflareDomain::find($get('domain_id'))?->availableRecordTypes($server)->pluck('name', 'value'))
-                    ->default(fn (Get $get) => CloudflareDomain::find($get('domain_id'))?->availableRecordTypes($server)->first()),
+                    ->default(fn (Get $get) => CloudflareDomain::find($get('domain_id'))?->availableRecordTypes($server)->first())
+                    ->live(),
+                Toggle::make('display_as_address')
+                    ->label(trans('subdomains::strings.display_as_address'))
+                    ->helperText(trans('subdomains::strings.display_as_address_help'))
+                    ->default(false)
+                    ->columnSpanFull()
+                    ->visible(fn (Get $get) => in_array($get('record_type'), [RecordType::SRV, RecordType::SRV->value], true)),
             ]);
     }
 

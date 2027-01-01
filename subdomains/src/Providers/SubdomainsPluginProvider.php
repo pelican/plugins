@@ -3,13 +3,16 @@
 namespace Boy132\Subdomains\Providers;
 
 use App\Filament\Admin\Resources\Servers\ServerResource;
+use App\Filament\Server\Widgets\ServerOverview;
 use App\Models\Role;
 use App\Models\Server;
 use Boy132\Subdomains\Filament\Admin\Resources\Servers\RelationManagers\SubdomainRelationManager;
+use Boy132\Subdomains\Filament\Server\Widgets\SubdomainsServerOverview;
 use Boy132\Subdomains\Models\Subdomain;
 use Exception;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
 
 class SubdomainsPluginProvider extends ServiceProvider
 {
@@ -43,6 +46,11 @@ class SubdomainsPluginProvider extends ServiceProvider
                     report($exception);
                 }
             }
+        });
+
+        $this->app->booted(function () {
+            Livewire::component('app.filament.server.widgets.server-overview', SubdomainsServerOverview::class);
+            Livewire::component(ServerOverview::class, SubdomainsServerOverview::class);
         });
     }
 }

@@ -33,14 +33,18 @@ class SubdomainService
         }
 
         $subdomain->refresh();
+        $attemptedName = $subdomain->name;
 
         try {
             $subdomain->upsertOnCloudflare();
         } catch (Exception $exception) {
             if ($newSubdomain) {
                 $subdomain->delete();
-            } elseif ($subdomain->name !== $previousName) {
-                $subdomain->updateQuietly(['name' => $previousName]);
+            } elseif ($attemptedName !== $previousName) {
+                Subdomain::query()
+                    ->whereKey($subdomain->getKey())
+                    ->where('name', $attemptedName)
+                    ->update(['name' => $previousName]);
             }
 
             throw $exception;

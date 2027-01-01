@@ -32,6 +32,9 @@ return [
     'subdomain_blacklist' => 'Subdomain Blacklist',
     'subdomain_blacklist_help' => "Users won't be able to create subdomains with these entries. Patterns with '*' are supported, e.g. 'test*' will block all subdomains that start with 'test'.",
 
+    'display_srv_address' => 'Display SRV subdomain as server address',
+    'display_srv_address_help' => 'Show the port-free SRV subdomain in the server console/overview instead of the raw IP alias and port, without modifying the database.',
+
     'notifications' => [
         'synced' => 'Domain synced with cloudflare',
         'not_synced' => 'Could not sync domain with cloudflare',

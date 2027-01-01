@@ -3,6 +3,7 @@
 namespace Boy132\Subdomains\Services;
 
 use Boy132\Subdomains\Enums\RecordType;
+use Boy132\Subdomains\Enums\SRVServiceType;
 use Boy132\Subdomains\Models\Subdomain;
 use Exception;
 use Illuminate\Http\Client\ConnectionException;
@@ -90,24 +91,31 @@ class SubdomainService
     private function shouldRollbackAfterTransportFailure(Subdomain $subdomain, string $previousName): bool
     {
         $cloudflareId = $subdomain->cloudflare_id;
-        $zoneId = $subdomain->domain?->zone_id ?? null;
+        $zoneId = $subdomain->domain->cloudflare_id;
 
         if (!$cloudflareId || !$zoneId) {
             return false;
         }
 
         try {
+            // @phpstan-ignore staticMethod.notFound
             $response = Http::cloudflare()->get("zones/{$zoneId}/dns_records/{$cloudflareId}");
 
             if (!$response->successful()) {
                 return false;
             }
 
-            $remoteName = (string) ($response->json('result.name') ?? '');
+            $remoteName = strtolower(rtrim((string) ($response->json('result.name') ?? ''), '.'));
 
-            return $remoteName === $previousName
-                || str_starts_with($remoteName, $previousName.'.')
-                || str_contains($remoteName, ".{$previousName}.");
+            $expectedPrevious = $subdomain->domain->appendPrefix($previousName);
+            if ($subdomain->record_type === RecordType::SRV) {
+                $srvServiceType = SRVServiceType::fromServer($subdomain->server);
+                $expectedPrevious = "{$srvServiceType->value}.{$expectedPrevious}";
+            }
+
+            $expectedFqdn = strtolower("{$expectedPrevious}.{$subdomain->domain->name}");
+
+            return $remoteName === $expectedFqdn || $remoteName === strtolower($expectedPrevious);
         } catch (Exception) {
             return false;
         }

@@ -13,7 +13,7 @@ class SubdomainsServerOverview extends ServerOverview
     {
         $stats = parent::getStats();
 
-        if (! $this->server) {
+        if (!$this->server) {
             return $stats;
         }
 
@@ -25,7 +25,7 @@ class SubdomainsServerOverview extends ServerOverview
             ->where('display_as_address', true)
             ->first();
 
-        if (! $srvSubdomain) {
+        if (!$srvSubdomain) {
             return $stats;
         }
 

@@ -25,6 +25,7 @@ use Filament\Support\Exceptions\Halt;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @method Server getOwnerRecord()
@@ -47,7 +48,7 @@ class SubdomainRelationManager extends RelationManager
                     ->label(trans('subdomains::strings.display_as_address'))
                     ->disabled(fn (Subdomain $subdomain) => $subdomain->record_type !== RecordType::SRV)
                     ->updateStateUsing(function (Subdomain $record, bool $state, $livewire): bool {
-                        \Illuminate\Support\Facades\DB::transaction(function () use ($record, $state): void {
+                        DB::transaction(function () use ($record, $state): void {
                             if ($state) {
                                 Subdomain::query()
                                     ->where('server_id', $record->server_id)
